@@ -1,0 +1,82 @@
+#pragma once
+#include "hardware/pio.h"
+#include "inttypes.h"
+
+#if !PICO_NO_HARDWARE
+#include "hardware/pio.h"
+#endif
+
+#define WS2812_SM 1
+#define WS2812_PIO ((pio_hw_t *)PIO1_BASE)
+#define WS2812_PIN 16 // 23-black pico 16-zero pico
+
+// ------ //
+// ws2812 //
+// ------ //
+
+#define ws2812_wrap_target 0
+#define ws2812_wrap 3
+
+#define ws2812_T1 2
+#define ws2812_T2 5
+#define ws2812_T3 3
+
+static const uint16_t ws2812_program_instructions[] = {
+            //     .wrap_target
+    0x6221, //  0: out    x, 1            side 0 [2] 
+    0x1123, //  1: jmp    !x, 3           side 1 [1] 
+    0x1400, //  2: jmp    0               side 1 [4] 
+    0xa442, //  3: nop                    side 0 [4] 
+            //     .wrap
+};
+
+#if !PICO_NO_HARDWARE
+static const struct pio_program ws2812_program = {
+    .instructions = ws2812_program_instructions,
+    .length = 4,
+    .origin = -1,
+};
+
+static inline pio_sm_config ws2812_program_get_default_config(uint offset) {
+    pio_sm_config c = pio_get_default_sm_config();
+    sm_config_set_wrap(&c, offset + ws2812_wrap_target, offset + ws2812_wrap);
+    sm_config_set_sideset(&c, 1, false, false);
+    return c;
+}
+
+#include "hardware/clocks.h"
+static inline void ws2812_program_init(PIO pio, uint sm, uint pin, bool rgbw) {
+    pio_gpio_init(pio, pin);
+    pio_sm_set_consecutive_pindirs(pio, sm, pin, 1, true);
+    uint offset = pio_add_program(WS2812_PIO, &ws2812_program);
+    pio_sm_config c = ws2812_program_get_default_config(offset);
+    sm_config_set_sideset_pins(&c, pin);
+    sm_config_set_out_shift(&c, false, true, rgbw ? 32 : 24);
+    sm_config_set_fifo_join(&c, PIO_FIFO_JOIN_TX);
+    const int cycles_per_bit = ws2812_T1 + ws2812_T2 + ws2812_T3;
+    float div = clock_get_hz(clk_sys) / (800000 * cycles_per_bit);
+    sm_config_set_clkdiv(&c, div);
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+
+#endif
+
+static inline void ws2812_set_rgb(uint8_t red, uint8_t green, uint8_t blue) {
+  pio_sm_restart(WS2812_PIO, WS2812_SM);
+
+  // Pack in GRB order, shifted for PIO
+  uint32_t mask = (green << 24) | (red << 16) | (blue << 8);
+  pio_sm_put_blocking(WS2812_PIO, WS2812_SM, mask);
+}
+
+static inline void ws2812_init() {
+  ws2812_program_init(WS2812_PIO, WS2812_SM, WS2812_PIN, true);
+}
+
+static inline void ws2812_reset() {
+  // turn it off
+  ws2812_set_rgb(0, 0, 0);
+  pio_sm_set_enabled(WS2812_PIO, WS2812_SM, false);
+  pio_sm_restart(WS2812_PIO, WS2812_SM);
+}

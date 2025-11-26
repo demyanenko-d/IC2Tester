@@ -1,0 +1,8 @@
+.program capture8
+
+.wrap_target
+    in pins, 8
+    in pins, 8
+    in pins, 8
+    in pins, 8
+.wrap

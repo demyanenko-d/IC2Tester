@@ -1,0 +1,23 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "flash.bat",
+            "type": "shell",
+            "command": "${workspaceFolder}\\tools\\flash.bat",
+            "problemMatcher": []
+        },
+        {
+            "label": "build.bat",
+            "type": "shell",
+            "command": "${workspaceFolder}\\tools\\build.bat",
+            "problemMatcher": []
+        },
+        {
+            "label": "reset.bat",
+            "type": "shell",
+            "command": "${workspaceFolder}\\tools\\reset.bat",
+            "problemMatcher": []
+        }
+    ]
+}

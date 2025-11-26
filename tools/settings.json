@@ -1,0 +1,17 @@
+{
+    "VsCodeTaskButtons.showCounter": false,
+    "VsCodeTaskButtons.tasks": [
+        {
+            "label": "$(zap) Flash",
+            "task": "flash.bat"
+        },
+        {
+            "label": "$(tools) Build",
+            "task": "build.bat"
+        },
+        {
+            "label": "$(debug-restart) Reset",
+            "task": "reset.bat"
+        }
+    ]
+}
